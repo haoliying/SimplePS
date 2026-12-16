@@ -194,18 +194,22 @@ def _morph_cleanup(alpha: np.ndarray) -> np.ndarray:
 
 
 def _connected_background(lab: np.ndarray, seeds: np.ndarray, tol: float) -> np.ndarray:
-    """与画面四边连通、且颜色接近背景种子的像素 mask。"""
-    from scipy import ndimage
+    """与画面四边连通、且颜色接近背景种子的像素 mask。
+
+    用 cv2.connectedComponents（4-连通）实现，避免依赖 scipy，保持 EXE 轻量。
+    """
+    import cv2
     h, w = lab.shape[:2]
     cand = np.zeros((h, w), bool)
     for s in seeds:
         cand |= np.linalg.norm(lab - s, axis=2) < tol
     if not cand.any():
         return np.zeros((h, w), bool)
-    labels, n = ndimage.label(cand)
-    if n == 0:
+    n, labels = cv2.connectedComponents(cand.astype(np.uint8), connectivity=4)
+    if n <= 1:
         return np.zeros((h, w), bool)
-    border = set(labels[0, :]) | set(labels[-1, :]) | set(labels[:, 0]) | set(labels[:, -1])
+    border = set(labels[0, :].tolist()) | set(labels[-1, :].tolist()) | \
+             set(labels[:, 0].tolist()) | set(labels[:, -1].tolist())
     border.discard(0)
     if not border:
         return np.zeros((h, w), bool)

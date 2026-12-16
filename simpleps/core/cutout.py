@@ -104,7 +104,6 @@ def grabcut_with_marks(
     """
     require_cv2()
     import cv2
-    from scipy import ndimage
 
     bgr = to_bgr(image)
     h, w = bgr.shape[:2]
